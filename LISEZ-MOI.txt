@@ -1,0 +1,21 @@
+MON SUIVI SPORTIF — installation Android
+
+Contenu :
+- index.html : application (sport, poids, hydratation, historique)
+- manifest.webmanifest : configuration installable
+- sw.js : cache hors connexion après premier chargement
+- icon.svg : icône
+
+Installation :
+1. Héberge TOUS les fichiers de ce dossier sur un site HTTPS.
+2. Sur le Xiaomi, ouvre l'adresse du site avec Chrome.
+3. Menu ⋮ > Installer l'application (ou Ajouter à l'écran d'accueil).
+4. Ouvre l'application installée et appuie sur « Activer les rappels ».
+5. Autorise les notifications.
+
+Rappels :
+5 h 30, 7 h 30, 9 h 30, 11 h 30, 13 h 30, 15 h 30, 17 h 30, 19 h 30.
+Les rappels sont vérifiés par la page lorsqu'elle est ouverte. Un site web ne peut pas garantir des notifications programmées en arrière-plan sans service push/serveur. Le service worker ici assure le cache hors connexion, pas une alarme en arrière-plan.
+
+Données :
+Les données restent dans le stockage local du navigateur/appareil. Utilise « Exporter mes données » régulièrement pour en garder une copie.
