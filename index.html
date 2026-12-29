@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111923"><meta name="description" content="Suivi sportif, hydratation et progression personnelle.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Mon suivi sportif</title>
+<style>
+:root{--bg:#0d1118;--panel:#171f2b;--panel2:#202b39;--line:#2c3949;--txt:#edf3f8;--muted:#9baabd;--blue:#69a9ff;--green:#62d6a1;--orange:#ffbd69}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:25px max(18px,calc((100% - 1050px)/2));background:linear-gradient(120deg,#17283d,#111923);border-bottom:1px solid var(--line)}
+h1{font-size:clamp(25px,5vw,36px);margin:0 0 6px}header p{margin:0;color:var(--muted)}
+main{max-width:1050px;margin:auto;padding:20px 16px 50px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.metric small,.muted{color:var(--muted)}.metric strong{display:block;font-size:25px;margin-top:5px}
+h2{font-size:19px;margin:0 0 13px}h3{font-size:16px;margin:0 0 7px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tab,button{border:1px solid var(--line);background:var(--panel2);color:var(--txt);padding:10px 14px;border-radius:10px;font-weight:650;cursor:pointer}
+.tab.active,button.primary{background:var(--blue);color:#071321;border-color:var(--blue)}
+.daylist{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+.day{padding:12px 8px;text-align:center;border:1px solid var(--line);border-radius:12px;background:var(--panel2);cursor:pointer}
+.day.selected{border:2px solid var(--blue);padding:11px 7px}.day.done{border-color:var(--green)}
+.day b{display:block}.day span{font-size:12px;color:var(--muted)}
+.exercise{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.exercise:last-child{border:0}
+.exercise input{width:20px;height:20px;accent-color:var(--green)}.exercise div{flex:1}.exercise small{display:block;color:var(--muted);margin-top:3px}
+.tag{font-size:12px;padding:4px 8px;border-radius:20px;background:#24394e;color:#a9d1ff}
+input,textarea{background:#0e151e;border:1px solid var(--line);border-radius:9px;color:var(--txt);padding:10px;font:inherit;width:100%}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row label{flex:1;min-width:120px;color:var(--muted);font-size:13px}.row input{display:block;margin-top:5px}
+.progress{height:10px;border-radius:10px;background:#293544;overflow:hidden}.progress i{display:block;height:100%;background:var(--green);width:0}
+.hidden{display:none}.notice{font-size:13px;color:var(--muted);line-height:1.5}
+.history{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:20px}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}.daylist{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.day{font-size:12px;padding:9px 3px}.day.selected{padding:8px 2px}}
+</style></head>
+<body>
+<header><h1>Mon suivi sportif</h1><p>5 séances par semaine · 30 minutes · À la maison, sans matériel</p></header>
+<main>
+<section class="grid">
+ <div class="card metric"><small>Poids actuel</small><strong id="weightMetric">68 kg</strong><small>Dernière mesure</small></div>
+ <div class="card metric"><small>Séances cette semaine</small><strong id="sessionMetric">0 / 5</strong><small>Objectif hebdomadaire</small></div>
+ <div class="card metric"><small>Temps réalisé</small><strong id="timeMetric">0 min</strong><small>Cette semaine</small></div>
+ <div class="card metric"><small>Progression</small><strong id="progressMetric">0 %</strong><small>De l'objectif</small></div>
+</section>
+<div class="tabs">
+ <button class="tab active" data-tab="training">Entraînement</button><button class="tab" data-tab="weight">Poids & progrès</button><button class="tab" data-tab="history">Historique</button>
+</div>
+<section id="training">
+ <div class="card"><h2>Ton planning</h2><div class="daylist" id="daylist"></div><p class="notice" style="margin-bottom:0">Coche les exercices au fur et à mesure. Une séance compte comme terminée lorsque tous ses exercices sont cochés.</p></div>
+ <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 id="workoutTitle">Mardi · Corps entier</h2><span class="tag">30 minutes</span></div><button id="resetDay">Réinitialiser la séance</button></div>
+ <p class="muted" id="workoutDesc">Renforcement complet, à ton rythme.</p><div id="exerciseList"></div>
+ <div style="margin-top:15px"><div class="row" style="justify-content:space-between"><b>Avancement de la séance</b><span id="dayProgress" class="muted">0 / 5</span></div><div class="progress" style="margin-top:8px"><i id="dayBar"></i></div></div>
+ <p class="notice">Échauffement 5 min · Exercices 20 min · Retour au calme 5 min. Repose-toi 45 à 75 secondes entre les séries. Adapte les répétitions à ta forme du jour.</p></div>
+ <div class="card" id="waterCard">
+  <div class="row" style="justify-content:space-between;align-items:center"><div><h2>Suivi de l'eau</h2><p class="muted" style="margin:0">Tu bois avec une bouteille de 1 litre.</p></div><span class="tag">Aujourd'hui</span></div>
+  <div class="row" style="align-items:center;margin:14px 0">
+   <div style="flex:1;min-width:170px"><strong id="waterAmount" style="font-size:30px">0 L</strong><div class="muted" id="waterTargetLabel">Objectif : 2 bouteilles</div></div>
+   <div style="flex:1;min-width:150px"><div class="progress"><i id="waterBar"></i></div><p class="muted" id="waterPercent" style="margin:6px 0 0">0 % de l'objectif</p></div>
+  </div>
+  <button class="primary" id="addBottle" style="width:100%;padding:15px;font-size:16px">＋ Bouteille terminée (+1 litre)</button>
+  <p class="muted" id="bottleCount" style="margin:9px 0 0">0 bouteille terminée aujourd'hui</p>
+  <div class="row" style="margin-top:14px">
+   <label>Objectif quotidien (bouteilles de 1 L)<input type="number" id="waterGoal" min="0.5" max="6" step="0.5" value="2"></label>
+   <button id="saveWaterGoal">Enregistrer</button><button id="undoWater">Annuler dernier ajout</button>
+  </div>
+  <div class="row" style="margin-top:16px;align-items:center">
+   <div style="flex:1;min-width:170px"><h3 style="margin-bottom:3px">Rappels pour boire</h3><p class="muted" style="margin:0">Toutes les 2 h, de 5 h 30 à 19 h 30 (pas la nuit).</p></div>
+   <button id="toggleReminder" class="primary">Activer les rappels</button>
+  </div>
+  <p id="reminderStatus" class="muted" style="margin:8px 0 0">Rappels désactivés. Autorise les notifications lorsque ton téléphone le demande.</p>
+  <div style="margin-top:18px"><h3>Historique des 7 derniers jours</h3><div id="waterChart" style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:145px;margin-top:12px"></div><div class="muted" id="waterChartLegend" style="font-size:12px;margin-top:8px">Litres consommés par jour</div></div>
+  <p class="notice">L'objectif est personnalisable et indicatif. Les besoins varient selon la chaleur, l'activité et l'alimentation. Bois régulièrement selon ta soif, sans te forcer à boire rapidement de grandes quantités.</p>
+ </div>
+ <div class="card"><h2>Minuteur d'entraînement</h2><div class="row"><label>Durée (secondes)<input id="seconds" type="number" min="5" max="3600" value="40"></label><button class="primary" id="startTimer">Démarrer</button><button id="stopTimer">Arrêter</button></div><strong id="timer" style="font-size:32px;display:block;margin-top:12px">00:40</strong></div>
+</section>
+<section id="weight" class="hidden">
+ <div class="card"><h2>Enregistrer ton poids</h2><div class="row"><label>Poids (kg)<input id="weightInput" type="number" min="30" max="250" step="0.1" placeholder="68.0"></label><label>Date<input id="weightDate" type="date"></label><button class="primary" id="addWeight">Ajouter</button></div><p class="notice">Pèse-toi dans des conditions similaires, par exemple le matin. Les variations quotidiennes sont normales : regarde plutôt la tendance sur plusieurs semaines.</p></div>
+ <div class="card"><h2>Historique du poids</h2><div id="weightHistory" class="muted">Aucune mesure enregistrée pour le moment.</div></div>
+ <div class="card"><h2>Repères</h2><p>À 1,68 m et 68 kg, ton IMC est d'environ 24,1, dans la fourchette habituelle de référence pour un adulte. Il n'est pas nécessaire de viser une perte de poids importante. Concentre-toi surtout sur la forme, la force, le sommeil et des habitudes durables.</p></div>
+</section>
+<section id="history" class="hidden">
+ <div class="card"><h2>Historique des séances</h2><div id="sessionHistory" class="muted">Tes séances terminées apparaîtront ici.</div></div>
+ <div class="card"><h2>Notes personnelles</h2><textarea id="notes" rows="4" placeholder="Énergie, difficulté, progrès, sensations..."></textarea><p class="notice">Tes données sont enregistrées localement dans ce navigateur sur cet appareil.</p></div>
+ <button id="export">Exporter mes données (JSON)</button> <button id="clearData">Effacer toutes mes données</button>
+</section>
+<div class="card"><h2>Installer sur ton téléphone</h2><p class="notice">Ouvre cette application depuis son adresse HTTPS dans Chrome, puis menu ⋮ → « Installer l’application » ou « Ajouter à l’écran d’accueil ». Les rappels sont vérifiés lorsque l’application est ouverte ; Android peut suspendre les vérifications si elle reste longtemps en arrière-plan.</p></div>
+<footer>Programme indicatif · Écoute ton corps et arrête en cas de douleur inhabituelle.</footer>
+</main>
+<script>
+const plan=[
+ {day:"Mardi",title:"Corps entier",desc:"Renforcement complet",items:[["Squats","3 × 15 répétitions · jambes"],["Pompes","3 × 8 à 12 · poitrine et bras"],["Fentes arrière","3 × 10 par jambe · jambes"],["Mountain climbers","3 × 30 secondes · cardio"],["Gainage avant","3 × 30 secondes · abdominaux"]]},
+ {day:"Mercredi",title:"Cardio & endurance",desc:"Travail du souffle, sans chercher à sprinter.",items:[["Jumping jacks","40 s effort / 20 s repos · 4 tours"],["Montées de genoux","40 s / 20 s · 4 tours"],["Mountain climbers","40 s / 20 s · 4 tours"],["Squats dynamiques","40 s / 20 s · 4 tours"],["Marche active sur place","40 s / 20 s · 4 tours"]]},
+ {day:"Vendredi",title:"Haut du corps & gainage",desc:"Contrôle le mouvement et garde une bonne technique.",items:[["Pompes classiques","3 × 8 à 12"],["Pompes inclinées (sur support stable)","3 × 10"],["Superman","3 × 12 · dos"],["Planche latérale","3 × 20 à 30 s de chaque côté"],["Dead bug","3 × 10 par côté · abdominaux"]]},
+ {day:"Samedi",title:"Cardio & jambes",desc:"Séance dynamique, avec des variantes sans saut si besoin.",items:[["Squats","3 × 15"],["Fentes alternées","3 × 10 par jambe"],["Pas chassés","3 × 40 secondes"],["Montées de genoux","3 × 30 secondes"],["Pont fessier","3 × 15"]]},
+ {day:"Dimanche",title:"Corps entier & mobilité",desc:"Séance plus douce pour bouger et récupérer.",items:[["Bird-dog","3 × 10 par côté"],["Pont fessier","3 × 15"],["Pompes faciles","2 × 8 à 10"],["Gainage","3 × 20 secondes"],["Mobilité hanches et épaules","5 minutes"]]}
+];
+const today=new Date(), iso=d=>d.toISOString().slice(0,10), monday=d=>{let x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return iso(x)};
+let data=JSON.parse(localStorage.getItem("sportTracker")||'{"checks":{},"weights":[],"sessions":[],"notes":""}');
+let selected=0,timerInt=null,remaining=40;
+const key=()=>monday(today)+"_"+selected;
+function save(){localStorage.setItem("sportTracker",JSON.stringify(data));renderStats()}
+function renderDays(){document.getElementById("daylist").innerHTML=plan.map((p,i)=>{let done=(data.checks[monday(today)+"_"+i]||[]).length===p.items.length;return `<div class="day ${selected===i?'selected':''} ${done?'done':''}" data-i="${i}"><b>${p.day}</b><span>${done?'Terminé':'30 min'}</span></div>`}).join("");document.querySelectorAll(".day").forEach(e=>e.onclick=()=>{selected=+e.dataset.i;renderWorkout();renderDays()})}
+function renderWorkout(){let p=plan[selected],k=key(),checks=data.checks[k]||[];document.getElementById("workoutTitle").textContent=p.day+" · "+p.title;document.getElementById("workoutDesc").textContent=p.desc;document.getElementById("exerciseList").innerHTML=p.items.map((it,i)=>`<label class="exercise"><input type="checkbox" data-i="${i}" ${checks.includes(i)?'checked':''}><div><b>${it[0]}</b><small>${it[1]}</small></div><span class="tag">Exercice ${i+1}</span></label>`).join("");document.querySelectorAll("#exerciseList input").forEach(el=>el.onchange=()=>{let a=data.checks[k]||[];a=el.checked?[...a,+el.dataset.i]:a.filter(x=>x!==+el.dataset.i);data.checks[k]=a;if(a.length===p.items.length&&!data.sessions.some(s=>s.key===k)){data.sessions.push({key:k,day:p.day,title:p.title,date:iso(today),minutes:30})}if(a.length!==p.items.length)data.sessions=data.sessions.filter(s=>s.key!==k);save();renderWorkout();renderDays();renderHistory()});document.getElementById("dayProgress").textContent=checks.length+" / "+p.items.length;document.getElementById("dayBar").style.width=(checks.length/p.items.length*100)+"%"}
+function renderStats(){let wk=monday(today),done=plan.filter((p,i)=>(data.checks[wk+"_"+i]||[]).length===p.items.length).length;document.getElementById("sessionMetric").textContent=done+" / 5";document.getElementById("timeMetric").textContent=(done*30)+" min";document.getElementById("progressMetric").textContent=Math.round(done/5*100)+" %";document.getElementById("weightMetric").textContent=(data.weights.length?data.weights[data.weights.length-1].weight:68)+" kg"}
+function renderWeights(){let el=document.getElementById("weightHistory");el.innerHTML=data.weights.length?data.weights.slice().reverse().map(w=>`<div class="history"><span>${w.date}</span><b>${w.weight} kg</b></div>`).join(""):'Aucune mesure enregistrée pour le moment.'}
+function renderHistory(){let el=document.getElementById("sessionHistory");el.innerHTML=data.sessions.length?data.sessions.slice().reverse().map(s=>`<div class="history"><span>${s.date} · ${s.day}</span><b>${s.title} · ${s.minutes} min</b></div>`).join(""):'Tes séances terminées apparaîtront ici.'}
+function renderAll(){renderDays();renderWorkout();renderStats();renderWeights();renderHistory();document.getElementById("notes").value=data.notes||""}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));["training","weight","history"].forEach(id=>document.getElementById(id).classList.toggle("hidden",id!==b.dataset.tab))});
+document.getElementById("resetDay").onclick=()=>{if(confirm("Réinitialiser les exercices de cette séance ?")){delete data.checks[key()];data.sessions=data.sessions.filter(s=>s.key!==key());save();renderWorkout();renderDays();renderHistory()}};
+document.getElementById("weightDate").value=iso(today);
+document.getElementById("addWeight").onclick=()=>{let w=Number(document.getElementById("weightInput").value),d=document.getElementById("weightDate").value;if(!w||w<30||w>250||!d)return alert("Entre un poids valide et une date.");data.weights.push({weight:w,date:d});data.weights.sort((a,b)=>a.date.localeCompare(b.date));save();renderWeights();document.getElementById("weightInput").value=""};
+document.getElementById("notes").oninput=e=>{data.notes=e.target.value;save()};
+function showTimer(){document.getElementById("timer").textContent=String(Math.floor(remaining/60)).padStart(2,"0")+":"+String(remaining%60).padStart(2,"0")}
+document.getElementById("startTimer").onclick=()=>{if(timerInt)clearInterval(timerInt);remaining=Math.max(5,Math.min(3600,Number(document.getElementById("seconds").value)||40));showTimer();timerInt=setInterval(()=>{remaining--;showTimer();if(remaining<=0){clearInterval(timerInt);timerInt=null;document.getElementById("timer").textContent="Terminé !";}},1000)};
+document.getElementById("stopTimer").onclick=()=>{if(timerInt)clearInterval(timerInt);timerInt=null;remaining=Math.max(5,Number(document.getElementById("seconds").value)||40);showTimer()};
+document.getElementById("export").onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="mon-suivi-sportif.json";a.click();URL.revokeObjectURL(a.href)};
+document.getElementById("clearData").onclick=()=>{if(confirm("Effacer toutes les mesures, séances et notes ? Cette action est irréversible.")){localStorage.removeItem("sportTracker");data={checks:{},weights:[],sessions:[],notes:""};renderAll()}};
+
+// Suivi hydrique quotidien en bouteilles de 1 litre.
+data.waterDays = data.waterDays || {};
+data.waterGoal = data.waterGoal || 2;
+let reminderCheck=null;
+let remindersEnabled=localStorage.getItem("waterRemindersEnabled")==="true";
+const reminderTimes=["05:30","07:30","09:30","11:30","13:30","15:30","17:30","19:30"];
+const waterToday=()=>iso(new Date());
+function reminderMessage(){
+ const now=new Date(),hh=String(now.getHours()).padStart(2,"0"),mm=String(now.getMinutes()).padStart(2,"0");
+ const time=hh+":"+mm,day=waterToday(),sent=JSON.parse(localStorage.getItem("waterReminderSent")||"{}");
+ if(!reminderTimes.includes(time)||sent[day+"_"+time])return;
+ sent[day+"_"+time]=true;localStorage.setItem("waterReminderSent",JSON.stringify(sent));
+ const title="Petite pause hydratation 💧";
+ const body="Un petit rappel : bois quelques gorgées si tu as soif.";
+ if("Notification" in window && Notification.permission==="granted"){
+   if(navigator.serviceWorker?.controller){navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{body,icon:"icon.svg",badge:"icon.svg",tag:"water-"+time})).catch(()=>new Notification(title,{body}));}
+   else new Notification(title,{body});
+ } else {
+   const status=document.getElementById("reminderStatus");
+   if(status)status.textContent="Rappel prévu à "+time+" : autorise les notifications dans les réglages du navigateur.";
+ }
+}
+function updateReminderState(){
+ const btn=document.getElementById("toggleReminder"),status=document.getElementById("reminderStatus");
+ btn.textContent=remindersEnabled?"Désactiver les rappels":"Activer les rappels";
+ btn.classList.toggle("primary",!remindersEnabled);
+ status.textContent=remindersEnabled?"Rappels actifs : 5 h 30, 7 h 30, 9 h 30, 11 h 30, 13 h 30, 15 h 30, 17 h 30 et 19 h 30. L'application doit rester ouverte.":"Rappels désactivés.";
+}
+if("serviceWorker" in navigator && location.protocol!=="file:"){navigator.serviceWorker.register("./sw.js").catch(()=>{});}
+
+function waterDay(date=waterToday()){data.waterDays[date] ||= 0;return data.waterDays[date]}
+function renderWater(){
+ const total=waterDay(),goal=data.waterGoal||2,pct=Math.round(total/goal*100);
+ document.getElementById("waterAmount").textContent=Number.isInteger(total)?total+" L":total.toFixed(1)+" L";
+ document.getElementById("waterTargetLabel").textContent="Objectif : "+goal.toLocaleString("fr-FR")+" bouteille(s)";
+ document.getElementById("waterPercent").textContent=pct+" % de l'objectif";
+ document.getElementById("waterBar").style.width=Math.min(100,pct)+"%";
+ document.getElementById("bottleCount").textContent=total+" bouteille(s) de 1 L comptabilisée(s) aujourd'hui";
+ document.getElementById("waterGoal").value=goal;
+ const chart=document.getElementById("waterChart"),days=[];
+ for(let i=6;i>=0;i--){let d=new Date();d.setDate(d.getDate()-i);let k=iso(d);days.push({key:k,label:d.toLocaleDateString("fr-FR",{weekday:"short"}),v:data.waterDays[k]||0})}
+ let max=Math.max(goal,...days.map(x=>x.v),1);
+ chart.innerHTML=days.map(x=>`<div style="height:100%;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:5px;min-width:0"><small style="font-size:10px;color:var(--muted)">${x.v}L</small><div title="${x.key}: ${x.v} L" style="width:75%;max-width:28px;height:${Math.max(3,x.v/max*95)}px;background:${x.key===waterToday()?'var(--green)':'var(--blue)'};border-radius:6px 6px 2px 2px"></div><small style="font-size:10px;color:var(--muted)">${x.label}</small></div>`).join("");
+ document.getElementById("waterChartLegend").textContent="Total par jour · objectif : "+goal+" L";
+}
+document.getElementById("addBottle").onclick=()=>{data.waterDays[waterToday()]=waterDay()+1;save();renderWater()};
+document.getElementById("undoWater").onclick=()=>{data.waterDays[waterToday()]=Math.max(0,waterDay()-1);save();renderWater()};
+document.getElementById("saveWaterGoal").onclick=()=>{let v=Number(document.getElementById("waterGoal").value);if(!v||v<0.5||v>6)return alert("Choisis un objectif entre 0,5 et 6 bouteilles.");data.waterGoal=v;save();renderWater()};
+document.getElementById("toggleReminder").onclick=async()=>{
+ if(remindersEnabled){
+   remindersEnabled=false;localStorage.setItem("waterRemindersEnabled","false");
+   if(reminderCheck){clearInterval(reminderCheck);reminderCheck=null;}
+   updateReminderState();return;
+ }
+ if(!("Notification" in window)){alert("Ce navigateur ne prend pas en charge les notifications. Essaie avec Chrome.");return;}
+ if(Notification.permission!=="granted"){
+   const permission=await Notification.requestPermission();
+   if(permission!=="granted"){alert("Autorise les notifications pour recevoir les rappels.");return;}
+ }
+ remindersEnabled=true;localStorage.setItem("waterRemindersEnabled","true");
+ reminderMessage();
+ if(reminderCheck)clearInterval(reminderCheck);
+ reminderCheck=setInterval(reminderMessage,20000);
+ updateReminderState();
+};
+const previousSave=save;
+save=function(){localStorage.setItem("sportTracker",JSON.stringify(data));renderStats();if(document.getElementById("waterCard"))renderWater()};
+renderAll();
+updateReminderState();
+if(remindersEnabled){reminderCheck=setInterval(reminderMessage,20000);reminderMessage();}
+</script></body></html>
