@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Mon suivi sportif",
+  "short_name": "Mon suivi",
+  "description": "Suivi sportif, hydratation et progression personnelle.",
+  "lang": "fr-FR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1118",
+  "theme_color": "#111923",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
